@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HA Dashboard Controller</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --border: #30363d;
+      --text: #e6edf3;
+      --text-muted: #8b949e;
+      --accent: #1f6feb;
+      --accent-hover: #388bfd;
+      --green: #3fb950;
+      --red: #f85149;
+      --yellow: #d29922;
+      --btn-danger: #da3633;
+      --btn-danger-hover: #f85149;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 14px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px;
+    }
+
+    h1 {
+      font-size: 20px;
+      font-weight: 600;
+      margin-bottom: 24px;
+      color: var(--text);
+    }
+
+    .cards {
+      width: 100%;
+      max-width: 560px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 20px;
+    }
+
+    .card-title {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .status-indicator {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: 500;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .dot.green  { background: var(--green); box-shadow: 0 0 6px var(--green); }
+    .dot.red    { background: var(--red);   box-shadow: 0 0 6px var(--red); }
+    .dot.yellow { background: var(--yellow); }
+
+    .btn-group {
+      display: flex;
+      gap: 8px;
+    }
+
+    button {
+      padding: 7px 14px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    button:hover { background: #21262d; border-color: #8b949e; }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    button.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+
+    button.danger {
+      background: var(--btn-danger);
+      border-color: var(--btn-danger);
+      color: #fff;
+    }
+    button.danger:hover { background: var(--btn-danger-hover); border-color: var(--btn-danger-hover); }
+
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .form-group { margin-bottom: 14px; }
+
+    label {
+      display: block;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    input[type="text"], input[type="url"] {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      font-size: 13px;
+      padding: 8px 10px;
+    }
+    input:focus { outline: none; border-color: var(--accent); }
+
+    .token-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-family: monospace;
+      font-size: 12px;
+      color: var(--text-muted);
+      word-break: break-all;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    .token-box:hover { border-color: #8b949e; }
+    .token-box.copied { border-color: var(--green); color: var(--green); }
+
+    .webhook-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .webhook-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .webhook-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      width: 120px;
+      flex-shrink: 0;
+    }
+
+    .webhook-url {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-family: monospace;
+      font-size: 11px;
+      color: var(--text-muted);
+      word-break: break-all;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    .webhook-url:hover { border-color: #8b949e; }
+    .webhook-url.copied { border-color: var(--green); color: var(--green); }
+
+    .save-row {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .save-msg {
+      font-size: 12px;
+      color: var(--green);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .save-msg.visible { opacity: 1; }
+
+    footer {
+      margin-top: 32px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+
+  <h1>HA Dashboard Controller</h1>
+
+  <div class="cards">
+
+    <!-- Kiosk Display -->
+    <div class="card">
+      <div class="card-title">Kiosk Display (ha-dash)</div>
+      <div class="status-row">
+        <div class="status-indicator">
+          <span class="dot yellow" id="ha-dot"></span>
+          <span id="ha-text">Laden…</span>
+        </div>
+        <div class="btn-group">
+          <button onclick="action('/api/ha-dash/stop')" class="danger" id="btn-stop">Stop</button>
+          <button onclick="action('/api/ha-dash/start')" class="primary" id="btn-start">Start</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Screen -->
+    <div class="card">
+      <div class="card-title">Bildschirm (HDMI)</div>
+      <div class="status-row">
+        <div class="status-indicator">
+          <span class="dot yellow" id="screen-dot"></span>
+          <span id="screen-text">Laden…</span>
+        </div>
+        <div class="btn-group">
+          <button onclick="action('/api/screen/off')" class="danger">Aus</button>
+          <button onclick="action('/api/screen/on')"  class="primary">An</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Configuration -->
+    <div class="card">
+      <div class="card-title">Konfiguration</div>
+      <div class="form-group">
+        <label>Dashboard-URL</label>
+        <input type="url" id="cfg-url" value="{{ config.dashboard_url }}" placeholder="https://…">
+      </div>
+      <div class="form-group">
+        <label>Webhook-Token <small>(klicken zum Kopieren)</small></label>
+        <div class="token-box" id="token-box" onclick="copyText(this, '{{ config.webhook_token }}')">
+          {{ config.webhook_token }}
+        </div>
+      </div>
+      <div class="save-row">
+        <span class="save-msg" id="save-msg">Gespeichert!</span>
+        <button class="primary" onclick="saveConfig()">Speichern &amp; Neustart</button>
+      </div>
+    </div>
+
+    <!-- Webhook Reference -->
+    <div class="card">
+      <div class="card-title">Webhook-URLs für Home Assistant &amp; Node-RED</div>
+      <div class="webhook-list" id="webhook-list">
+        <!-- filled by JS -->
+      </div>
+    </div>
+
+  </div>
+
+  <footer>Polling alle 5 s &nbsp;·&nbsp; Port {{ config.port }}</footer>
+
+  <script>
+    const TOKEN = "{{ config.webhook_token }}";
+    const BASE  = window.location.origin;
+
+    const WEBHOOKS = [
+      { label: "Screen An",     path: "/webhook/screen-on"     },
+      { label: "Screen Aus",    path: "/webhook/screen-off"    },
+      { label: "ha-dash Start", path: "/webhook/ha-dash-start" },
+      { label: "ha-dash Stop",  path: "/webhook/ha-dash-stop"  },
+    ];
+
+    function buildWebhookList() {
+      const list = document.getElementById("webhook-list");
+      list.innerHTML = "";
+      WEBHOOKS.forEach(({ label, path }) => {
+        const url = `${BASE}${path}?token=${TOKEN}`;
+        const item = document.createElement("div");
+        item.className = "webhook-item";
+        item.innerHTML = `
+          <span class="webhook-label">${label}</span>
+          <div class="webhook-url" onclick="copyText(this, '${url}')">${url}</div>
+        `;
+        list.appendChild(item);
+      });
+    }
+
+    function copyText(el, text) {
+      navigator.clipboard.writeText(text).then(() => {
+        el.classList.add("copied");
+        setTimeout(() => el.classList.remove("copied"), 1500);
+      });
+    }
+
+    function setStatus(dotId, textId, value, labels) {
+      const dot  = document.getElementById(dotId);
+      const text = document.getElementById(textId);
+      const info = labels[value] || { label: value, color: "yellow" };
+      dot.className  = `dot ${info.color}`;
+      text.textContent = info.label;
+    }
+
+    const HA_LABELS = {
+      online:  { label: "Online",   color: "green"  },
+      stopped: { label: "Gestoppt", color: "red"    },
+      stopping:{ label: "Stoppt…",  color: "yellow" },
+      launching:{ label: "Startet…",color: "yellow" },
+      errored: { label: "Fehler",   color: "red"    },
+    };
+
+    const SCREEN_LABELS = {
+      on:  { label: "Eingeschaltet", color: "green"  },
+      off: { label: "Ausgeschaltet", color: "red"    },
+    };
+
+    async function fetchStatus() {
+      try {
+        const res  = await fetch("/api/status");
+        const data = await res.json();
+        setStatus("ha-dot",     "ha-text",     data.ha_dash, HA_LABELS);
+        setStatus("screen-dot", "screen-text", data.screen,  SCREEN_LABELS);
+      } catch {
+        // network error — keep last known state
+      }
+    }
+
+    async function action(url) {
+      await fetch(url, { method: "POST" });
+      await fetchStatus();
+    }
+
+    async function saveConfig() {
+      const url = document.getElementById("cfg-url").value.trim();
+      if (!url) return;
+      const res = await fetch("/api/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dashboard_url: url }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        const msg = document.getElementById("save-msg");
+        msg.classList.add("visible");
+        setTimeout(() => msg.classList.remove("visible"), 2500);
+      }
+    }
+
+    buildWebhookList();
+    fetchStatus();
+    setInterval(fetchStatus, 5000);
+  </script>
+
+</body>
+</html>
